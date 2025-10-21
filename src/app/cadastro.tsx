@@ -1,100 +1,61 @@
 import React, { useState } from 'react';
-import { View, TextInput, Text, StyleSheet, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, TextInput, Button, Image, Alert, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { COLORS } from '../theme/colors';
-import * as Yup from 'yup';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
 
-interface Usuario {
-  nome: string;
-  email: string;
-  senha: string;
-}
-
-export default function CadastroScreen() {
+export default function Cadastro() {
   const router = useRouter();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const [erros, setErros] = useState<Record<string, string>>({});
+  const [foto, setFoto] = useState<string | null>(null);
+  const [status, requestPermission] = ImagePicker.useCameraPermissions();
 
-  const schema = Yup.object().shape({
-    nome: Yup.string().required('Nome obrigatório'),
-    email: Yup.string().email('Email inválido').required('Email obrigatório'),
-    senha: Yup.string().min(6, 'Mínimo 6 caracteres').required('Senha obrigatória'),
-  });
+  const abrirCamera = async () => {
+    if (!status?.granted) {
+      const resposta = await requestPermission();
+      if (!resposta.granted) return;
+    }
 
-  const handleCadastro = async () => {
-    try {
-      await schema.validate({ nome, email, senha }, { abortEarly: false });
+    const resultado = await ImagePicker.launchCameraAsync({
+      base64: true,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.3,
+    });
 
-      const usuario: Usuario = { nome, email, senha };
-      await AsyncStorage.setItem('usuario', JSON.stringify(usuario));
-
-      Alert.alert('Cadastro realizado', `Bem-vindo, ${nome}!`);
-      router.push('/login');
-    } catch (err: unknown) {
-      if (err instanceof Yup.ValidationError) {
-        const novoErros: Record<string, string> = {};
-        err.inner.forEach((e: Yup.ValidationError) => {
-          if (e.path) novoErros[e.path] = e.message;
-        });
-        setErros(novoErros);
-      } else {
-        Alert.alert('Erro inesperado', 'Não foi possível realizar o cadastro.');
-      }
+    if (!resultado.canceled) {
+      const base64 = resultado.assets[0].base64;
+      setFoto('data:image/jpg;base64,' + base64);
     }
   };
 
+  const salvar = async () => {
+    if (!nome || !email || !senha) return Alert.alert('Preencha todos os campos');
+    const usuario = { nome, email, senha };
+    await AsyncStorage.setItem('usuario', JSON.stringify(usuario));
+    if (foto) await AsyncStorage.setItem('fotoPerfil', foto);
+    Alert.alert('Cadastro realizado');
+    router.replace('/login');
+  };
+
   return (
-    <View style={styles.container}>
-      <TextInput
-        placeholder="Nome"
-        value={nome}
-        onChangeText={setNome}
-        style={styles.input}
-      />
-      {erros.nome && <Text style={styles.error}>{erros.nome}</Text>}
-
-      <TextInput
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        style={styles.input}
-        keyboardType="email-address"
-      />
-      {erros.email && <Text style={styles.error}>{erros.email}</Text>}
-
-      <TextInput
-        placeholder="Senha"
-        value={senha}
-        onChangeText={setSenha}
-        style={styles.input}
-        secureTextEntry
-      />
-      {erros.senha && <Text style={styles.error}>{erros.senha}</Text>}
-
-      <Text style={styles.botao} onPress={handleCadastro}>Cadastrar</Text>
+    <View style={estilo.container}>
+      <Text style={estilo.titulo}>Cadastro</Text>
+      <TextInput style={estilo.input} placeholder="Nome" value={nome} onChangeText={setNome} />
+      <TextInput style={estilo.input} placeholder="Email" value={email} onChangeText={setEmail} />
+      <TextInput style={estilo.input} placeholder="Senha" value={senha} onChangeText={setSenha} secureTextEntry />
+      <Button title="Tirar Foto" onPress={abrirCamera} />
+      {foto && <Image source={{ uri: foto }} style={estilo.foto} />}
+      <Button title="Salvar" onPress={salvar} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, justifyContent: 'center' },
-  input: {
-    borderWidth: 1,
-    borderColor: COLORS.accent,
-    marginBottom: 10,
-    padding: 10,
-    borderRadius: 8,
-  },
-  error: { color: 'red', marginBottom: 8 },
-  botao: {
-    backgroundColor: COLORS.accent,
-    color: '#fff',
-    textAlign: 'center',
-    padding: 12,
-    borderRadius: 8,
-    fontWeight: 'bold',
-  },
+const estilo = StyleSheet.create({
+  container: { flex: 1, padding: 20 },
+  titulo: { fontSize: 26, fontWeight: 'bold', marginBottom: 20, textAlign: 'center' },
+  input: { backgroundColor: '#fff', padding: 10, borderRadius: 8, marginBottom: 12 },
+  foto: { width: 200, height: 200, borderRadius: 100, alignSelf: 'center', marginVertical: 20 },
 });

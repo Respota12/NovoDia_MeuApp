@@ -1,103 +1,100 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Alert, TouchableOpacity, Dimensions, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Alert,
+  TouchableOpacity,
+  FlatList,
+} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { LineChart } from 'react-native-chart-kit';
-import { COLORS } from '../../theme/colors';
+import { useUsuarioStore } from '../../store/usuario-store';
+import * as Location from 'expo-location';
 
-export default function DashboardScreen() {
+export default function Dashboard() {
   const router = useRouter();
-  const [nome, setNome] = useState('');
-  const [habitosSemana, setHabitosSemana] = useState([2, 3, 1, 4, 5]);
+  const { usuario, setUsuario } = useUsuarioStore();
+  const [habitosHoje, setHabitosHoje] = useState([
+    { id: '1', nome: 'Beber água' },
+    { id: '2', nome: 'Exercício físico' },
+    { id: '3', nome: 'Sono regulado' },
+  ]);
+  const [localizacao, setLocalizacao] = useState<string | null>(null);
 
   useEffect(() => {
-    const verificarLogin = async () => {
+    const verificar = async () => {
       const dados = await AsyncStorage.getItem('usuario');
       if (!dados) {
         Alert.alert('Acesso negado', 'Você precisa estar logado.');
         router.push('/login');
-      } else {
-        const usuario = JSON.parse(dados);
-        setNome(usuario.nome);
       }
     };
-    verificarLogin();
+    verificar();
   }, []);
 
-  const handleLogout = async () => {
+  useEffect(() => {
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setLocalizacao('Permissão negada');
+        return;
+      }
+
+      let pos = await Location.getCurrentPositionAsync({});
+      setLocalizacao(
+        `Lat: ${pos.coords.latitude.toFixed(4)}, Lon: ${pos.coords.longitude.toFixed(4)}`
+      );
+    })();
+  }, []);
+
+  const sair = async () => {
     await AsyncStorage.removeItem('usuario');
+    setUsuario(null);
     Alert.alert('Logout', 'Você saiu da sua conta.');
-    router.push('/login');
+    router.replace('/login');
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <TouchableOpacity onPress={handleLogout} style={styles.logout}>
-        <Text style={styles.logoutText}>Sair</Text>
-      </TouchableOpacity>
+    <View style={estilo.container}>
+      {/* Botões no topo */}
+      <View style={estilo.topo}>
+        <TouchableOpacity
+          onPress={() => router.push('/logado/perfil')}
+          style={estilo.botao}
+        >
+          <Text style={estilo.botaoTexto}>Perfil</Text>
+        </TouchableOpacity>
 
-      <Text style={styles.titulo}>Dashboard de Saúde</Text>
-      <Text style={styles.subtitulo}>Olá, {nome}! Aqui está seu resumo da semana:</Text>
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}> Evolução dos Hábitos</Text>
-        <LineChart
-          data={{
-            labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'],
-            datasets: [{ data: habitosSemana }],
-          }}
-          width={Dimensions.get('window').width - 40}
-          height={220}
-          chartConfig={{
-            backgroundColor: COLORS.white,
-            backgroundGradientFrom: '#f0f8ff',
-            backgroundGradientTo: '#e0ffff',
-            color: () => COLORS.primary,
-            labelColor: () => COLORS.text,
-            strokeWidth: 2,
-            propsForDots: { r: '4', strokeWidth: '2', stroke: COLORS.accent },
-          }}
-          bezier
-          style={{ borderRadius: 12 }}
-        />
+        <TouchableOpacity
+          onPress={sair}
+          style={[estilo.botao, { backgroundColor: 'tomato' }]}
+        >
+          <Text style={estilo.botaoTexto}>Sair</Text>
+        </TouchableOpacity>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}> Resumo de Hoje</Text>
-        <Text style={styles.cardText}> Água: </Text>
-        <Text style={styles.cardText}> Exercício: </Text>
-        <Text style={styles.cardText}> Sono: </Text>
-      </View>
-    </ScrollView>
+      {/* Saudação */}
+      <Text style={estilo.titulo}>Olá, {usuario?.nome || 'Usuário'}</Text>
+      <Text style={estilo.subtitulo}>📍 Localização: {localizacao || 'Carregando...'}</Text>
+
+      {/* Lista de hábitos */}
+      <Text style={estilo.subtitulo}>Seus hábitos de hoje:</Text>
+      <FlatList
+        data={habitosHoje}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <Text style={estilo.item}>• {item.nome}</Text>}
+      />
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: COLORS.bg },
-  titulo: { fontSize: 24, fontWeight: 'bold', color: COLORS.primary, marginBottom: 8 },
-  subtitulo: { fontSize: 16, color: COLORS.text, marginBottom: 20 },
-  card: {
-    backgroundColor: COLORS.white,
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  cardTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  cardText: { fontSize: 14, color: COLORS.text, marginBottom: 4 },
-  logout: {
-    position: 'absolute',
-    top: 40,
-    right: 20,
-    backgroundColor: COLORS.accent,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    zIndex: 10,
-  },
-  logoutText: { color: '#fff', fontWeight: 'bold' },
+const estilo = StyleSheet.create({
+  container: { flex: 1, padding: 20, backgroundColor: '#F5F5F5' },
+  topo: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
+  botao: { backgroundColor: '#007AFF', padding: 10, borderRadius: 8 },
+  botaoTexto: { color: '#fff', fontWeight: 'bold' },
+  titulo: { fontSize: 24, fontWeight: 'bold', marginBottom: 10 },
+  subtitulo: { fontSize: 16, marginBottom: 10 },
+  item: { fontSize: 16, marginBottom: 8 },
 });

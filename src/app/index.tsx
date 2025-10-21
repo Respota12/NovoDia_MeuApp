@@ -4,20 +4,21 @@ import { useRouter } from 'expo-router';
 import { COLORS } from '../theme/colors';
 
 export default function Index() {
-
   const router = useRouter();
 
   return (
     <ImageBackground
-      source={{ uri: 'https://img.freepik.com/vetores-premium/saude-e-interface-do-usuario-do-aplicativo-movel-medico_10051029.jpg' }}
+      source={{
+        uri: 'https://img.freepik.com/vetores-premium/saude-e-interface-do-aplicativo-movel-medico_10051029.jpg',
+      }}
       style={styles.fundo}
       resizeMode="cover"
     >
       <View style={styles.overlay}>
-        <Text style={styles.titulo}> Novo Dia</Text>
+        <Text style={styles.titulo}>Novo Dia</Text>
         <Text style={styles.subtitulo}>Seu app de saúde e bem-estar</Text>
 
-        <TouchableOpacity style={styles.botao} onPress={() => router.push('/')}>
+        <TouchableOpacity style={styles.botao} onPress={() => router.push('/login')}>
           <Text style={styles.botaoTexto}>Começar</Text>
         </TouchableOpacity>
 
@@ -64,22 +65,22 @@ const styles = StyleSheet.create({
   botao: {
     backgroundColor: COLORS.accent,
     paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 30,
-    marginBottom: 20,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    marginBottom: 16,
   },
   botaoTexto: {
     color: '#fff',
-    fontSize: 16,
     fontWeight: 'bold',
+    fontSize: 16,
   },
   opcoes: {
-    gap: 12,
+    marginTop: 10,
     alignItems: 'center',
   },
   link: {
     color: COLORS.primary,
     fontSize: 14,
-    textDecorationLine: 'underline',
+    marginVertical: 4,
   },
 });

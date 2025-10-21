@@ -2,94 +2,78 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { COLORS } from '../theme/colors';
+import { useUsuarioStore } from '../store/usuario-store';
 
-export default function LoginScreen() {
+export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const { setUsuario } = useUsuarioStore();
 
-  const handleLogin = async () => {
-    if (!email || !senha) {
-      Alert.alert('Erro', 'Preencha todos os campos.');
-      return;
-    }
+  const entrar = async () => {
+    const dados = await AsyncStorage.getItem('usuario');
+    if (!dados) return Alert.alert('Usuário não encontrado');
 
-    try {
-      // Simulação de validação (pode ser substituída por backend futuramente)
-      const usuarioSalvo = await AsyncStorage.getItem('usuario');
-      if (!usuarioSalvo) {
-        Alert.alert('Acesso negado', 'Usuário não encontrado. Faça o cadastro.');
-        return;
-      }
+    const user = JSON.parse(dados);
+    if (user.email !== email || user.senha !== senha)
+      return Alert.alert('Email ou senha incorretos');
 
-      const usuario = JSON.parse(usuarioSalvo);
-      if (usuario.email !== email || usuario.senha !== senha) {
-        Alert.alert('Acesso negado', 'Email ou senha incorretos.');
-        return;
-      }
-
-      // Login bem-sucedido
-      await AsyncStorage.setItem('usuario', JSON.stringify(usuario));
-      router.push('/logado/dashboard');
-    } catch (error) {
-      console.error('Erro ao fazer login:', error);
-      Alert.alert('Erro', 'Não foi possível fazer login.');
-    }
+    setUsuario(user);
+    router.replace('/logado/dashboard');
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.titulo}> Login</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        placeholderTextColor="#999"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        value={email}
-        onChangeText={setEmail}
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Senha"
-        placeholderTextColor="#999"
-        secureTextEntry
-        value={senha}
-        onChangeText={setSenha}
-      />
-
-      <TouchableOpacity style={styles.botao} onPress={handleLogin}>
-        <Text style={styles.botaoTexto}>Entrar</Text>
+    <View style={estilo.container}>
+      <Text style={estilo.titulo}>Login</Text>
+      <TextInput style={estilo.input} placeholder="Email" value={email} onChangeText={setEmail} />
+      <TextInput style={estilo.input} placeholder="Senha" value={senha} onChangeText={setSenha} secureTextEntry />
+      <TouchableOpacity style={estilo.botao} onPress={entrar}>
+        <Text style={estilo.botaoTexto}>Entrar</Text>
       </TouchableOpacity>
-
       <TouchableOpacity onPress={() => router.push('/cadastro')}>
-        <Text style={styles.link}>Não tem conta? Cadastre-se</Text>
+        <Text style={estilo.link}>Criar conta</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: 'center', backgroundColor: COLORS.bg },
-  titulo: { fontSize: 28, fontWeight: 'bold', color: COLORS.primary, marginBottom: 24, textAlign: 'center' },
+const estilo = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: '#F5F5F5',
+  },
+  titulo: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+    color: '#333',
+  },
   input: {
-    backgroundColor: COLORS.white,
-    padding: 12,
+    backgroundColor: '#fff',
+    padding: 10,
     borderRadius: 8,
-    marginBottom: 16,
-    fontSize: 16,
-    color: COLORS.text,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#ccc',
   },
   botao: {
-    backgroundColor: COLORS.accent,
-    paddingVertical: 12,
+    backgroundColor: '#007AFF',
+    padding: 12,
     borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 16,
   },
-  botaoTexto: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  link: { color: COLORS.primary, textAlign: 'center', textDecorationLine: 'underline' },
+  botaoTexto: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  link: {
+    color: '#007AFF',
+    textAlign: 'center',
+    marginTop: 12,
+    fontSize: 14,
+  },
 });
