@@ -21,21 +21,21 @@ export default function Saude() {
 
       <View style={styles.cards}>
         <View style={styles.card}>
-          <Text style={styles.cardTitulo}>💧 Hidratação</Text>
+          <Text style={styles.cardTitulo}>Hidratação</Text>
           <Text style={styles.cardTexto}>
             Beba pelo menos 2 litros de água por dia.
           </Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitulo}>🏃‍♂️ Exercício</Text>
+          <Text style={styles.cardTitulo}>Exercício</Text>
           <Text style={styles.cardTexto}>
             Pratique 30 minutos de atividade física diariamente.
           </Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitulo}>😴 Sono</Text>
+          <Text style={styles.cardTitulo}>Sono</Text>
           <Text style={styles.cardTexto}>
             Durma entre 7 e 8 horas para recuperar energia.
           </Text>
