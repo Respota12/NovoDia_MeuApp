@@ -1,8 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Alert, Switch, TouchableOpacity, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Alert,
+  Switch,
+  ScrollView,
+} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../theme/colors';
+import TopoButtons from '../../components/TopoButtons';
 
 export default function HabitosScreen() {
   const router = useRouter();
@@ -11,52 +19,93 @@ export default function HabitosScreen() {
   const [exercicio, setExercicio] = useState(false);
   const [sono, setSono] = useState(false);
 
+  // Verifica login e carrega hábitos salvos
   useEffect(() => {
     const verificarLogin = async () => {
-      const dados = await AsyncStorage.getItem('usuario');
-      if (!dados) {
-        Alert.alert('Acesso negado', 'Você precisa estar logado.');
-        router.push('/login');
-      } else {
-        const usuario = JSON.parse(dados);
-        setNome(usuario.nome);
+      try {
+        const dados = await AsyncStorage.getItem('usuario');
+        if (!dados) {
+          Alert.alert('Acesso negado', 'Você precisa estar logado.');
+          router.replace('/login');
+        } else {
+          const usuario = JSON.parse(dados);
+          setNome(usuario.nome);
+        }
+      } catch (error) {
+        console.error('Erro ao verificar login:', error);
       }
     };
+
+    const carregarHabitos = async () => {
+      try {
+        const aguaSalvo = await AsyncStorage.getItem('habito_agua');
+        const exercicioSalvo = await AsyncStorage.getItem('habito_exercicio');
+        const sonoSalvo = await AsyncStorage.getItem('habito_sono');
+
+        if (aguaSalvo !== null) setAgua(aguaSalvo === 'true');
+        if (exercicioSalvo !== null) setExercicio(exercicioSalvo === 'true');
+        if (sonoSalvo !== null) setSono(sonoSalvo === 'true');
+      } catch (error) {
+        console.error('Erro ao carregar hábitos:', error);
+      }
+    };
+
     verificarLogin();
+    carregarHabitos();
   }, []);
 
-  const handleLogout = async () => {
-    await AsyncStorage.removeItem('usuario');
-    Alert.alert('Logout', 'Você saiu da sua conta.');
-    router.push('/login');
+  // Atualiza hábito no AsyncStorage
+  const atualizarHabito = async (chave: string, valor: boolean) => {
+    try {
+      await AsyncStorage.setItem(chave, valor.toString());
+      Alert.alert('Hábito atualizado', `${chave.replace('habito_', '')}: ${valor ? 'Sim' : 'Não'}`);
+    } catch (error) {
+      console.error('Erro ao salvar hábito:', error);
+    }
   };
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={handleLogout} style={styles.logout}>
-        <Text style={styles.logoutText}>Sair</Text>
-      </TouchableOpacity>
+      <TopoButtons />
 
-      <Text style={styles.boasVindas}>Olá, {nome}! </Text>
+      <Text style={styles.boasVindas}>Olá, {nome || 'Usuário'}! </Text>
       <Text style={styles.subtitulo}>Como estão seus hábitos hoje?</Text>
 
       <ScrollView contentContainerStyle={styles.cards}>
         <View style={styles.card}>
-          <Text style={styles.cardTitle}> Hidratação</Text>
+          <Text style={styles.cardTitle}>💧 Hidratação</Text>
           <Text style={styles.cardText}>Você bebeu água suficiente?</Text>
-          <Switch value={agua} onValueChange={setAgua} />
+          <Switch
+            value={agua}
+            onValueChange={(val) => {
+              setAgua(val);
+              atualizarHabito('habito_agua', val);
+            }}
+          />
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}> Atividade Física</Text>
+          <Text style={styles.cardTitle}>🏃‍♂️ Atividade Física</Text>
           <Text style={styles.cardText}>Fez algum exercício hoje?</Text>
-          <Switch value={exercicio} onValueChange={setExercicio} />
+          <Switch
+            value={exercicio}
+            onValueChange={(val) => {
+              setExercicio(val);
+              atualizarHabito('habito_exercicio', val);
+            }}
+          />
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}> Qualidade do Sono</Text>
+          <Text style={styles.cardTitle}>😴 Qualidade do Sono</Text>
           <Text style={styles.cardText}>Dormiu bem esta noite?</Text>
-          <Switch value={sono} onValueChange={setSono} />
+          <Switch
+            value={sono}
+            onValueChange={(val) => {
+              setSono(val);
+              atualizarHabito('habito_sono', val);
+            }}
+          />
         </View>
       </ScrollView>
     </View>
@@ -65,7 +114,12 @@ export default function HabitosScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, backgroundColor: COLORS.bg },
-  boasVindas: { fontSize: 20, fontWeight: 'bold', marginBottom: 8, color: COLORS.primary },
+  boasVindas: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    color: COLORS.primary,
+  },
   subtitulo: { fontSize: 16, marginBottom: 20, color: COLORS.text },
   cards: { paddingBottom: 40 },
   card: {
@@ -81,15 +135,4 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
   cardText: { fontSize: 14, color: COLORS.text, marginBottom: 8 },
-  logout: {
-    position: 'absolute',
-    top: 40,
-    right: 20,
-    backgroundColor: COLORS.accent,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    zIndex: 10,
-  },
-  logoutText: { color: '#fff', fontWeight: 'bold' },
 });

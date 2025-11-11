@@ -9,3 +9,4 @@ export const useUsuarioStore = create<UsuarioStore>((set) => ({
   usuario: null,
   setUsuario: (usuario) => set(() => ({ usuario })),
 }));
+

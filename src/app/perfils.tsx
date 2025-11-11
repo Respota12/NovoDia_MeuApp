@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Image, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
 import { useRouter } from 'expo-router';
 
 export default function Perfil() {
@@ -8,22 +9,42 @@ export default function Perfil() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [foto, setFoto] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const carregar = async () => {
-      const dados = await AsyncStorage.getItem('usuario');
-      const imagem = await AsyncStorage.getItem('fotoPerfil');
-      if (!dados) {
-        Alert.alert('Acesso negado');
-        router.replace('/login');
-        return;
+    const carregarPerfil = async () => {
+      try {
+        const dados = await AsyncStorage.getItem('usuario');
+        const imagem = await AsyncStorage.getItem('fotoPerfil');
+
+        if (!dados) {
+          Alert.alert('Acesso negado');
+          router.replace('/login');
+          return;
+        }
+
+        const user = JSON.parse(dados);
+        const token = user.token;
+        const id = user.id;
+
+        const response = await axios.get(`https://seuservidor.com/api/usuarios/${id}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        setNome(response.data.nome);
+        setEmail(response.data.email);
+        if (imagem) setFoto(imagem);
+      } catch (error) {
+        console.error(error);
+        Alert.alert('Erro ao carregar perfil');
+      } finally {
+        setLoading(false);
       }
-      const user = JSON.parse(dados);
-      setNome(user.nome);
-      setEmail(user.email);
-      if (imagem) setFoto(imagem);
     };
-    carregar();
+
+    carregarPerfil();
   }, []);
 
   const sair = async () => {
@@ -32,6 +53,14 @@ export default function Perfil() {
     Alert.alert('Você saiu da conta');
     router.replace('/');
   };
+
+  if (loading) {
+    return (
+      <View style={estilo.container}>
+        <ActivityIndicator size="large" color="#F18F01" />
+      </View>
+    );
+  }
 
   return (
     <View style={estilo.container}>
@@ -46,7 +75,11 @@ export default function Perfil() {
       <Text style={estilo.nome}>{nome}</Text>
       <Text style={estilo.email}>{email}</Text>
 
-      <TouchableOpacity style={estilo.botao} onPress={sair}>
+      <TouchableOpacity style={estilo.botao} onPress={() => router.push('/editarPerfil')}>
+        <Text style={estilo.botaoTexto}>Editar Perfil</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={[estilo.botao, { marginTop: 10 }]} onPress={sair}>
         <Text style={estilo.botaoTexto}>Sair</Text>
       </TouchableOpacity>
     </View>
