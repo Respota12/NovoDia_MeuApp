@@ -1,109 +1,102 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Alert,
-  Switch,
-  ScrollView,
-} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { View, Text, StyleSheet, Alert, Switch, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../theme/colors';
 import TopoButtons from '../../components/TopoButtons';
+import { useAuth } from '../../contexts/AuthContext';
+import { db } from '../../services/firebaseConfig';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export default function HabitosScreen() {
   const router = useRouter();
+  const { user, loading } = useAuth();
   const [nome, setNome] = useState('');
   const [agua, setAgua] = useState(false);
   const [exercicio, setExercicio] = useState(false);
   const [sono, setSono] = useState(false);
 
-  // Verifica login e carrega hábitos salvos
   useEffect(() => {
-    const verificarLogin = async () => {
-      try {
-        const dados = await AsyncStorage.getItem('usuario');
-        if (!dados) {
-          Alert.alert('Acesso negado', 'Você precisa estar logado.');
-          router.replace('/login');
-        } else {
-          const usuario = JSON.parse(dados);
-          setNome(usuario.nome);
-        }
-      } catch (error) {
-        console.error('Erro ao verificar login:', error);
-      }
-    };
+    if (loading) return;
+    if (!user) {
+      Alert.alert('Acesso negado', 'Você precisa estar logado.');
+      router.replace('/login');
+      return;
+    }
+    setNome(user.email || 'Usuário');
+    carregarHabitos(user.uid);
+  }, [loading, user]);
 
-    const carregarHabitos = async () => {
-      try {
-        const aguaSalvo = await AsyncStorage.getItem('habito_agua');
-        const exercicioSalvo = await AsyncStorage.getItem('habito_exercicio');
-        const sonoSalvo = await AsyncStorage.getItem('habito_sono');
-
-        if (aguaSalvo !== null) setAgua(aguaSalvo === 'true');
-        if (exercicioSalvo !== null) setExercicio(exercicioSalvo === 'true');
-        if (sonoSalvo !== null) setSono(sonoSalvo === 'true');
-      } catch (error) {
-        console.error('Erro ao carregar hábitos:', error);
-      }
-    };
-
-    verificarLogin();
-    carregarHabitos();
-  }, []);
-
-  // Atualiza hábito no AsyncStorage
-  const atualizarHabito = async (chave: string, valor: boolean) => {
+  const carregarHabitos = async (uid: string) => {
     try {
-      await AsyncStorage.setItem(chave, valor.toString());
-      Alert.alert('Hábito atualizado', `${chave.replace('habito_', '')}: ${valor ? 'Sim' : 'Não'}`);
-    } catch (error) {
-      console.error('Erro ao salvar hábito:', error);
+      const ref = doc(db, 'habitos', uid);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const dados = snap.data() as any;
+        setAgua(!!dados.agua);
+        setExercicio(!!dados.exercicio);
+        setSono(!!dados.sono);
+      }
+    } catch (e) {
+      console.error('Erro ao carregar hábitos:', e);
     }
   };
+
+  const atualizarHabito = async (campo: 'agua' | 'exercicio' | 'sono', valor: boolean) => {
+    if (!user) return;
+    try {
+      const ref = doc(db, 'habitos', user.uid);
+      await setDoc(ref, { [campo]: valor }, { merge: true });
+    } catch (e) {
+      console.error('Erro ao salvar hábito:', e);
+      Alert.alert('Erro', 'Não foi possível salvar o hábito.');
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator color={COLORS.primary} />
+        <Text style={{ marginTop: 8, color: COLORS.text }}>Carregando...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <TopoButtons />
-
-      <Text style={styles.boasVindas}>Olá, {nome || 'Usuário'}! </Text>
+      <Text style={styles.boasVindas}>Olá, {nome}! </Text>
       <Text style={styles.subtitulo}>Como estão seus hábitos hoje?</Text>
 
       <ScrollView contentContainerStyle={styles.cards}>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>💧 Hidratação</Text>
-          <Text style={styles.cardText}>Você bebeu água suficiente?</Text>
           <Switch
             value={agua}
             onValueChange={(val) => {
               setAgua(val);
-              atualizarHabito('habito_agua', val);
+              atualizarHabito('agua', val);
             }}
           />
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>🏃‍♂️ Atividade Física</Text>
-          <Text style={styles.cardText}>Fez algum exercício hoje?</Text>
           <Switch
             value={exercicio}
             onValueChange={(val) => {
               setExercicio(val);
-              atualizarHabito('habito_exercicio', val);
+              atualizarHabito('exercicio', val);
             }}
           />
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>😴 Qualidade do Sono</Text>
-          <Text style={styles.cardText}>Dormiu bem esta noite?</Text>
           <Switch
             value={sono}
             onValueChange={(val) => {
               setSono(val);
-              atualizarHabito('habito_sono', val);
+              atualizarHabito('sono', val);
             }}
           />
         </View>
@@ -114,12 +107,7 @@ export default function HabitosScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, backgroundColor: COLORS.bg },
-  boasVindas: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: COLORS.primary,
-  },
+  boasVindas: { fontSize: 20, fontWeight: 'bold', marginBottom: 8, color: COLORS.primary },
   subtitulo: { fontSize: 16, marginBottom: 20, color: COLORS.text },
   cards: { paddingBottom: 40 },
   card: {
@@ -127,12 +115,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
     elevation: 3,
   },
   cardTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
-  cardText: { fontSize: 14, color: COLORS.text, marginBottom: 8 },
 });

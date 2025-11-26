@@ -1,38 +1,50 @@
 import React from 'react';
-import { Button } from '@rneui/themed';
-import { StyleSheet } from 'react-native';
-import { COLORS } from '../theme/colors';
+import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { COLORS } from '../../../theme/colors';
 
-interface BotaoProps {
+type BotaoProps = {
   title: string;
-  icon?: any;
   onPress: () => void;
-}
+  filled?: boolean;
+};
 
-export default function Botao({ title, icon, onPress }: BotaoProps) {
+export default function Botao({ title, onPress, filled = false }: BotaoProps) {
   return (
-    <Button
-      title={title}
-      icon={icon}
-      type="outline"
-      buttonStyle={styles.button}
-      titleStyle={styles.title}
+    <TouchableOpacity
+      style={[styles.button, filled ? styles.filled : styles.outlined]}
       onPress={onPress}
-    />
+    >
+      <Text style={[styles.text, filled ? styles.textFilled : styles.textOutlined]}>
+        {title}
+      </Text>
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    borderColor: COLORS.accent,
-    borderWidth: 1.5,
-    borderRadius: 16,
     paddingVertical: 12,
-    backgroundColor: 'transparent',
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    marginVertical: 8,
+    width: '80%',
+    alignItems: 'center',
   },
-  title: {
-    color: COLORS.text,
-    fontWeight: '700',
-    marginLeft: 6,
+  filled: {
+    backgroundColor: COLORS.primary,
+  },
+  outlined: {
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  text: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  textFilled: {
+    color: '#fff',
+  },
+  textOutlined: {
+    color: COLORS.primary,
   },
 });

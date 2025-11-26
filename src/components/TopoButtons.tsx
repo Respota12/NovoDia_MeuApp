@@ -1,19 +1,15 @@
 import React from 'react';
-import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { View, Button, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { COLORS } from '../theme/colors';
 
 export default function TopoButtons() {
   const router = useRouter();
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.botao}>
-        <Text style={styles.texto}>Voltar</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.replace('/logado/perfil')} style={styles.botao}>
-        <Text style={styles.texto}>Perfil</Text>
-      </TouchableOpacity>
+      <Button title="Dashboard" onPress={() => router.push('/logado/dashboard')} />
+      <Button title="Perfil" onPress={() => router.push('/logado/perfil')} />
+      <Button title="Histórico" onPress={() => router.push('/logado/historico')} />
     </View>
   );
 }
@@ -21,16 +17,7 @@ export default function TopoButtons() {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  botao: {
-    backgroundColor: COLORS.primary,
-    padding: 10,
-    borderRadius: 8,
-  },
-  texto: {
-    color: '#fff',
-    fontWeight: 'bold',
+    justifyContent: 'space-around',
+    marginVertical: 10,
   },
 });

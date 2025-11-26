@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Alert,
-  TouchableOpacity,
-  FlatList,
-} from 'react-native';
+import { View, Text, StyleSheet, Alert, TouchableOpacity, FlatList } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useUsuarioStore } from '../../store/usuario-store';
@@ -14,60 +7,50 @@ import * as Location from 'expo-location';
 import { COLORS } from '../../theme/colors';
 import TopoButtons from '../../components/TopoButtons';
 
+const HABITOS_PADRAO = [
+  { id: '1', nome: 'Beber água' },
+  { id: '2', nome: 'Exercício físico' },
+  { id: '3', nome: 'Sono regulado' },
+];
+
 export default function Dashboard() {
   const router = useRouter();
   const { usuario, setUsuario } = useUsuarioStore();
 
-  const [habitosHoje, setHabitosHoje] = useState([
-    { id: '1', nome: 'Beber água' },
-    { id: '2', nome: 'Exercício físico' },
-    { id: '3', nome: 'Sono regulado' },
-  ]);
-
+  const [habitosHoje, setHabitosHoje] = useState(HABITOS_PADRAO);
   const [localizacao, setLocalizacao] = useState<string | null>(null);
 
-  // Verifica se o usuário está logado
   useEffect(() => {
-    const verificar = async () => {
+    const inicializar = async () => {
       try {
         const dados = await AsyncStorage.getItem('usuario');
         if (!dados) {
           Alert.alert('Acesso negado', 'Você precisa estar logado.');
-          router.replace('/login');
-        } else {
-          const usuarioSalvo = JSON.parse(dados);
-          setUsuario(usuarioSalvo);
+          return router.replace('/login');
         }
-      } catch (error) {
-        console.error('Erro ao verificar login:', error);
-      }
-    };
-    verificar();
-  }, []);
 
-  // Obtém localização atual
-  useEffect(() => {
-    (async () => {
-      try {
-        let { status } = await Location.requestForegroundPermissionsAsync();
+        const usuarioSalvo = JSON.parse(dados);
+        setUsuario(usuarioSalvo);
+
+        const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
           setLocalizacao('Permissão negada');
           return;
         }
-        let pos = await Location.getCurrentPositionAsync({});
-        setLocalizacao(
-          `Lat: ${pos.coords.latitude.toFixed(4)}, Lon: ${pos.coords.longitude.toFixed(4)}`
-        );
+
+        const pos = await Location.getCurrentPositionAsync({});
+        setLocalizacao(`Lat: ${pos.coords.latitude.toFixed(4)}, Lon: ${pos.coords.longitude.toFixed(4)}`);
       } catch (error) {
-        console.error('Erro ao obter localização:', error);
+        console.error('Erro ao carregar dados:', error);
         setLocalizacao('Erro ao obter localização');
       }
-    })();
+    };
+
+    inicializar();
   }, []);
 
-  // Logout
   const sair = async () => {
-    await AsyncStorage.removeItem('usuario');
+    await AsyncStorage.multiRemove(['usuario', 'fotoPerfil']);
     setUsuario(null);
     Alert.alert('Logout', 'Você saiu da sua conta.');
     router.replace('/login');
@@ -78,9 +61,7 @@ export default function Dashboard() {
       <TopoButtons />
 
       <Text style={estilo.titulo}>Olá, {usuario?.nome || 'Usuário'}</Text>
-      <Text style={estilo.subtitulo}>
-        📍 Localização: {localizacao || 'Carregando...'}
-      </Text>
+      <Text style={estilo.subtitulo}>📍 Localização: {localizacao || 'Carregando...'}</Text>
 
       <Text style={estilo.subtitulo}>Seus hábitos de hoje:</Text>
       <FlatList

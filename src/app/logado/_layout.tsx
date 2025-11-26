@@ -1,59 +1,34 @@
-import React from 'react';
-import { Tabs } from 'expo-router/tabs';
-import { COLORS } from '../../theme/colors';
-import { Feather } from '@expo/vector-icons';
+import React, { useEffect } from 'react';
+import { Tabs, useRouter } from 'expo-router';
+import { useAuth } from '../../contexts/AuthContext';
 
-export default function Layout() {
+export default function LogadoLayout() {
+  const { user, loading } = useAuth() || {};
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login'); 
+    }
+  }, [user, loading]);
+
+  if (!user) return null; // evita renderizar Tabs antes do usuário carregar
+
   return (
     <Tabs
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ color, size }) => {
-          let iconName: keyof typeof Feather.glyphMap;
-
-          switch (route.name) {
-            case 'habitos':
-              iconName = 'check-square';
-              break;
-            case 'relatorio':
-              iconName = 'bar-chart-2';
-              break;
-            case 'dashboard':
-              iconName = 'activity';
-              break;
-            default:
-              iconName = 'circle';
-          }
-
-          return <Feather name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: COLORS.accent,
-        tabBarInactiveTintColor: COLORS.text,
-        tabBarStyle: {
-          backgroundColor: '#fff',
-          borderTopWidth: 0.5,
-          borderTopColor: '#ccc',
-        },
+      screenOptions={{
         headerShown: false,
-      })}
+        tabBarActiveTintColor: '#007AFF',
+        tabBarInactiveTintColor: '#999',
+        tabBarStyle: { backgroundColor: '#fff' },
+      }}
     >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Início',
-        }}
-      />
-      <Tabs.Screen
-        name="habitos"
-        options={{
-          title: 'Hábitos',
-        }}
-      />
-      <Tabs.Screen
-        name="relatorio"
-        options={{
-          title: 'Relatórios',
-        }}
-      />
+      <Tabs.Screen name="dashboard" options={{ title: 'Painel' }} />
+      <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
+      <Tabs.Screen name="habitos" options={{ title: 'Hábitos' }} />
+      <Tabs.Screen name="historico" options={{ title: 'Histórico' }} />
+      <Tabs.Screen name="relatorio" options={{ title: 'Relatório' }} />
+      <Tabs.Screen name="editarPerfil" options={{ title: 'Editar' }} />
     </Tabs>
   );
 }

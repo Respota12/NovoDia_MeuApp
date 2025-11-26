@@ -1,27 +1,28 @@
+// app/_layout.tsx
 import { Slot } from 'expo-router';
 import {
   SafeAreaView,
   StyleSheet,
   StatusBar,
-  ScrollView,
   Platform,
   View,
 } from 'react-native';
-import { COLORS } from '../theme/colors'; // se estiver usando tema
+import { COLORS } from '../theme/colors';
+import { AuthProvider } from '../contexts/AuthContext';
 
-export default function PublicLayout() {
+export default function RootLayout() {
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar
-        barStyle={Platform.OS === 'ios' ? 'dark-content' : 'light-content'}
-        backgroundColor={COLORS?.bg || '#fff'}
-      />
-      <View style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <Slot />
-        </ScrollView>
-      </View>
-    </SafeAreaView>
+    <AuthProvider>
+      <SafeAreaView style={styles.safe}>
+        <StatusBar
+          barStyle={Platform.OS === 'ios' ? 'dark-content' : 'light-content'}
+          backgroundColor={COLORS?.bg || '#fff'}
+        />
+        <View style={styles.container}>
+          <Slot /> {/* aqui entram as rotas */}
+        </View>
+      </SafeAreaView>
+    </AuthProvider>
   );
 }
 
@@ -35,9 +36,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
 });
-

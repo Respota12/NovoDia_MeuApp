@@ -4,5 +4,10 @@ export const COLORS = {
   text: '#333333',
   accent: '#4CAF50',
   primary: '#2196F3', // ← cor azul padrão para títulos
+
+
+
 };
+
+
 
